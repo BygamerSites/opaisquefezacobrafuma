@@ -9,6 +9,8 @@ import type { Game } from './game/game'
 import { TouchControls } from './ui/touch'
 import { Ui } from './ui/ui'
 
+const publicAsset = (path: string): string => `${import.meta.env.BASE_URL}${path}`
+
 async function boot(): Promise<void> {
   const canvas = document.querySelector<HTMLCanvasElement>('#game')!
   const firstRun = safeGet(SAVE_KEY) === null
@@ -81,10 +83,10 @@ async function boot(): Promise<void> {
     track(import('./engine/renderer')),
     track(import('./engine/physics')),
     track(document.fonts.ready),
-    track(audio.load('/manus-storage/public/game/sha256/2e0aa9a024521f843c93ebef50b086f512452d9a84d758cab4ce7df23238a1d8.mp3')),
-    track(audio.load('/manus-storage/public/game/sha256/b5dd657555d052ebad42a65f8377af5d66fd121aee12beddfe862924fd33a8d4.mp3')),
-    track(assets.gltf('/manus-storage/public/game/sha256/e66d57c8870f85f19f06665bb49eb4eb17a7fdc61e280bef5f70e1f04ede0537.glb')),
-    track(assets.gltf('/manus-storage/public/game/sha256/5d0aa839dbff753763c1ef2ae74e72e7fd4a0b0947672662e4e515d3dd7af09e.glb')),
+    track(audio.load(publicAsset('game-assets/missao-base.mp3'))),
+    track(audio.load(publicAsset('game-assets/disparo-rifle.mp3'))),
+    track(assets.gltf(publicAsset('game-assets/soldado-feb-anim.glb'))),
+    track(assets.gltf(publicAsset('game-assets/p47-feb.glb'))),
   ])
   audio.setBuffer('mission-music', missionMusic)
   audio.setBuffer('fire', rifleShot)

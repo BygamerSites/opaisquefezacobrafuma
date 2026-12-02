@@ -1,17 +1,43 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#1b1838" />
+    <meta name="description" content="O País que Fez a Cobra Fumar — uma missão jogável inspirada na FEB na Itália." />
     <title>O País que Fez a Cobra Fumar</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="preload" href="./fonts/ManusCC0-Bold.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="preload" href="./fonts/ManusCC0-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <style>
+      html, body { margin: 0; width: 100%; height: 100%; background: #11121a; color: #f3ead4; font-family: system-ui, sans-serif; }
+      #initial-loader { min-height: 100%; display: grid; place-content: center; gap: 18px; padding: 24px; box-sizing: border-box; text-align: center; }
+      #initial-loader strong { max-width: 560px; font-size: clamp(24px, 5vw, 42px); letter-spacing: .04em; }
+      #initial-loader span { color: #c7b98f; font-size: 14px; }
+      #initial-loader i { width: min(360px, 70vw); height: 4px; margin: 0 auto; overflow: hidden; background: #38343a; }
+      #initial-loader i::after { content: ''; display: block; width: 38%; height: 100%; background: #d5aa4c; animation: march 1.25s ease-in-out infinite alternate; }
+      @keyframes march { from { transform: translateX(0); } to { transform: translateX(165%); } }
+    </style>
   </head>
   <body>
     <canvas id="game"></canvas>
-    <div id="ui"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <div id="ui">
+      <div id="initial-loader" role="status" aria-live="polite">
+        <strong>O PAÍS QUE FEZ A COBRA FUMAR</strong>
+        <i aria-hidden="true"></i>
+        <span>Preparando a missão…</span>
+      </div>
+    </div>
+    <script>
+      window.addEventListener('error', (event) => {
+        const label = document.querySelector('#initial-loader span')
+        if (label && event.target instanceof HTMLScriptElement) label.textContent = 'Não foi possível carregar o jogo. Atualize a página para tentar novamente.'
+      }, true)
+      window.setTimeout(() => {
+        const label = document.querySelector('#initial-loader span')
+        if (label) label.textContent = 'O carregamento está demorando. Verifique sua conexão e tente atualizar a página.'
+      }, 45000)
+    </script>
+    <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

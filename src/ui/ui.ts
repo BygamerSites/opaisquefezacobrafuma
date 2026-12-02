@@ -6,6 +6,8 @@ import { CONFIG } from '../game/config'
 import type { Compass, Hint } from '../game/game'
 import { formatClock, stars, type RunState } from '../game/rules'
 
+const publicAsset = (path: string): string => `${import.meta.env.BASE_URL}${path}`
+
 export type Screen = 'boot' | 'intro' | 'title' | 'hud' | 'pause' | 'settings' | 'leaderboard' | 'results'
 
 export type UiActions = {
@@ -84,7 +86,7 @@ export class Ui {
     video.addEventListener('error', () => {
       if (!video.dataset.fallback) {
         video.dataset.fallback = '1'
-        video.src = '/video/abertura.mp4'
+        video.src = publicAsset('video/abertura.mp4')
         video.load()
         video.play().catch(() => this.q<HTMLElement>('.intro-play-hint').classList.remove('is-hidden'))
       } else this.show('title')
@@ -478,8 +480,8 @@ export class Ui {
     return /* html */ `
 <section class="screen screen-intro" data-screen="intro">
   <video class="intro-video" playsinline autoplay muted preload="auto">
-    <source src="/video/abertura.mkv" type="video/webm">
-    <source src="/video/abertura.mp4" type="video/mp4">
+    <source src="${publicAsset('video/abertura.mkv')}" type="video/webm">
+    <source src="${publicAsset('video/abertura.mp4')}" type="video/mp4">
   </video>
   <div class="intro-caption"><strong>BRASIL NA SEGUNDA GUERRA MUNDIAL</strong><span>O Brasil declarou guerra à Alemanha e à Itália em agosto de 1942, após ataques do Eixo a navios mercantes. Do Atlântico Sul aos campos da Itália.</span></div>
   <div class="intro-actions"><button class="btn" data-action="intro-audio">ATIVAR ÁUDIO</button><button class="btn btn-primary" data-action="skip-intro">PULAR ABERTURA</button></div>
