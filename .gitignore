@@ -2,3 +2,13 @@ node_modules/
 dist/
 shots/
 /.manus-webdev/preview-identity.json
+# Assets restored from assets.lock.json
+/assets/audio/disparo-rifle.mp3
+/assets/models/p47-feb.glb
+/assets/models/soldado-feb-anim.glb
+/assets/models/soldado-feb-rig.glb
+/assets/models/soldado-feb.glb
+/assets/scratch/feb-soldier-reference.png
+/assets/scratch/p47-reference.png
+# Assets restored from assets.lock.json
+/assets/audio/missao-base.mp3

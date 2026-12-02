@@ -392,6 +392,8 @@ body.has-touch .hint.is-active { transform: translate(-50%, 0); }
 .touch-btn.is-down { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 .touch-jump { right: calc(28px + var(--safe-r)); bottom: calc(34px + var(--safe-b)); width: 96px; height: 96px; background: var(--gold); }
 .touch-dash { right: calc(140px + var(--safe-r)); bottom: calc(40px + var(--safe-b)); width: 72px; height: 72px; background: var(--cyan); }
+.touch-interact { left: calc(50% - 34px); bottom: calc(30px + var(--safe-b)); width: 68px; height: 68px; background: #caa95e; font-size: 10px; }
+.touch-fire { right: calc(32px + var(--safe-r)); bottom: calc(145px + var(--safe-b)); width: 70px; height: 70px; background: #caa95e; }
 
 .fatal { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 700; }
 
@@ -417,4 +419,36 @@ body.has-touch .hint.is-active { transform: translate(-50%, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+
+/* Original Brazilian WWII game identity and opening film. */
+.logo-text { font-size: clamp(32px, 5.8vw, 76px); max-width: min(76vw, 980px); line-height: .98; }
+.tagline { max-width: 48ch; }
+.campaign-note { margin: -14px 0 0; color: #f5cf73; font: 800 12px var(--display); letter-spacing: .13em; text-shadow: 0 2px 0 var(--ink); }
+.mode-list { display: grid; grid-template-columns: repeat(2, minmax(185px, 1fr)); gap: 5px 12px; max-width: 580px; margin: 0 0 2px 7px; }
+.mode-list span { padding: 4px 8px; border-left: 2px solid rgba(255,247,232,.23); background: rgba(27,24,56,.42); font: 700 10px var(--display); letter-spacing: .06em; color: rgba(255,247,232,.58); }
+.mode-list small { display: block; color: #ddb95b; font-size: 8px; letter-spacing: .12em; }
+.mode-list .mode-live { border-color: #d5b55e; color: var(--cream); }
+.screen-intro { background: #080b0c; pointer-events: auto; }
+.intro-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #050606; }
+.intro-caption { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: calc(112px + env(safe-area-inset-bottom)); display: grid; gap: 7px; max-width: min(650px, 84vw); padding: 15px 19px; background: rgba(17,23,22,.82); border-left: 4px solid #d6b85f; text-shadow: 0 1px 2px #000; }
+.intro-caption strong { color: #f0d47e; font-size: clamp(16px,2vw,24px); }
+.intro-caption span { font-size: clamp(12px,1.35vw,16px); line-height: 1.45; }
+.intro-actions { position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.intro-actions .btn { min-width: 150px; padding: 11px 17px; font-size: 14px; text-align: center; }
+.intro-play-hint { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.45); font-size: 18px; pointer-events: none; }
+.aim-reticle { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); color: #f4edcf; font: 700 23px/1 monospace; text-shadow: 0 1px 3px #111; }
+.touch-fire { right: calc(32px + var(--safe-r)); bottom: calc(145px + var(--safe-b)); width: 70px; height: 70px; background: #caa95e; }
+body.has-touch .aim-reticle { display: block; }
+@media (max-width: 720px) {
+  .title-block { top: 44%; max-width: calc(100vw - 32px); }
+  .logo-text { max-width: 82vw; font-size: clamp(32px, 8.2vw, 52px); }
+  .mode-list { grid-template-columns: 1fr; max-height: 104px; overflow: hidden; }
+  .mode-list span { padding: 2px 7px; font-size: 9px; }
+  .mode-list small { display: inline; margin-left: 5px; }
+  .campaign-note { font-size: 9px; }
+  .intro-caption { bottom: calc(115px + env(safe-area-inset-bottom)); }
+  .intro-actions { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .intro-actions .btn { min-width: 0; flex: 1; font-size: 12px; }
 }

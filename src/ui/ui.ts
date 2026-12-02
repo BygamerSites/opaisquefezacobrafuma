@@ -6,7 +6,7 @@ import { CONFIG } from '../game/config'
 import type { Compass, Hint } from '../game/game'
 import { formatClock, stars, type RunState } from '../game/rules'
 
-export type Screen = 'boot' | 'title' | 'hud' | 'pause' | 'settings' | 'leaderboard' | 'results'
+export type Screen = 'boot' | 'intro' | 'title' | 'hud' | 'pause' | 'settings' | 'leaderboard' | 'results'
 
 export type UiActions = {
   play(): void
@@ -72,6 +72,23 @@ export class Ui {
   show(screen: Screen): void {
     this.stack.length = 0
     this.setScreen(screen)
+  }
+
+  /** Play the historical reference intro before the title; fail open if a codec is unavailable. */
+  showIntro(): void {
+    this.show('intro')
+    const video = this.q<HTMLVideoElement>('.intro-video')
+    video.muted = true
+    video.play().catch(() => this.q<HTMLElement>('.intro-play-hint').classList.remove('is-hidden'))
+    video.addEventListener('ended', () => this.show('title'), { once: true })
+    video.addEventListener('error', () => {
+      if (!video.dataset.fallback) {
+        video.dataset.fallback = '1'
+        video.src = '/video/abertura.mp4'
+        video.load()
+        video.play().catch(() => this.q<HTMLElement>('.intro-play-hint').classList.remove('is-hidden'))
+      } else this.show('title')
+    })
   }
 
   /** Open an overlay screen (settings, leaderboard) that returns to the current one on Back. */
@@ -291,6 +308,18 @@ export class Ui {
     const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action], .toggle, .seg button')
     if (!target) return
     this.audio.unlock()
+    if (target.dataset.action === 'skip-intro') {
+      this.q<HTMLVideoElement>('.intro-video').pause()
+      this.show('title')
+      return
+    }
+    if (target.dataset.action === 'intro-audio') {
+      const video = this.q<HTMLVideoElement>('.intro-video')
+      video.muted = !video.muted
+      target.textContent = video.muted ? 'ATIVAR ÁUDIO' : 'SILENCIAR'
+      if (video.paused) video.play().catch(() => undefined)
+      return
+    }
     if (target.matches('.toggle')) {
       const key = target.dataset.setting as 'muted' | 'invertY' | 'reducedMotion'
       this.actions.settings({ [key]: !this.save.data[key] })
@@ -328,7 +357,7 @@ export class Ui {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if (this.screen === 'hud' || this.screen === 'boot') return
+    if (this.screen === 'hud' || this.screen === 'boot' || this.screen === 'intro') return
     const typing = (e.target as HTMLElement).matches?.('input[type="text"]')
     if ((e.code === 'Escape' || (e.code === 'Backspace' && !typing)) && this.screen !== 'title') {
       // The pause toggle in main.ts owns Escape on the pause screen itself.
@@ -353,7 +382,7 @@ export class Ui {
       this.renderPrompts()
       this.renderHint()
     }
-    if (this.screen === 'hud' || this.screen === 'boot') return
+    if (this.screen === 'hud' || this.screen === 'boot' || this.screen === 'intro') return
     if (this.input.method !== 'gamepad') {
       this.input.consume('confirm')
       this.input.consume('back')
@@ -447,6 +476,16 @@ export class Ui {
     const toggle = (setting: string, label: string) =>
       `<div class="row"><span data-i18n="${label}"></span><button data-nav class="toggle" data-setting="${setting}" aria-pressed="false"><i></i><span></span></button></div>`
     return /* html */ `
+<section class="screen screen-intro" data-screen="intro">
+  <video class="intro-video" playsinline autoplay muted preload="auto">
+    <source src="/video/abertura.mkv" type="video/webm">
+    <source src="/video/abertura.mp4" type="video/mp4">
+  </video>
+  <div class="intro-caption"><strong>BRASIL NA SEGUNDA GUERRA MUNDIAL</strong><span>O Brasil declarou guerra à Alemanha e à Itália em agosto de 1942, após ataques do Eixo a navios mercantes. Do Atlântico Sul aos campos da Itália.</span></div>
+  <div class="intro-actions"><button class="btn" data-action="intro-audio">ATIVAR ÁUDIO</button><button class="btn btn-primary" data-action="skip-intro">PULAR ABERTURA</button></div>
+  <div class="intro-play-hint is-hidden">Toque para reproduzir a abertura.</div>
+</section>
+
 <section class="screen screen-boot is-active" data-screen="boot">
   <div class="boot-logo" data-i18n="game.title"></div>
   <div class="boot-bar"><i></i></div>
@@ -462,8 +501,16 @@ export class Ui {
       <h1 class="logo-text" data-i18n="game.title"></h1>
     </div>
     <p class="tagline" data-i18n="game.tagline"></p>
+    <p class="campaign-note">CAMPANHA DE TESTE · MONTE CASTELLO · 21 FEV 1945</p>
     <nav class="menu">
       <button data-nav class="btn btn-primary" data-action="play"><span data-i18n="menu.play"></span></button>
+      <div class="mode-list" aria-label="Modos de jogo">
+        <span class="mode-live">HISTÓRIA SOLO <small>JOGÁVEL</small></span>
+        <span>HISTÓRIA LOCAL 2P <small>EM DESENVOLVIMENTO</small></span>
+        <span>CONTRA LOCAL 2P <small>EM DESENVOLVIMENTO</small></span>
+        <span>BR LOCAL 2P <small>EM DESENVOLVIMENTO</small></span>
+        <span>ZUMBIS / BR ZUMBIS <small>EM DESENVOLVIMENTO</small></span>
+      </div>
       <button data-nav class="btn" data-action="leaderboard"><span data-i18n="menu.leaderboard"></span></button>
       <button data-nav class="btn" data-action="settings"><span data-i18n="menu.settings"></span></button>
     </nav>
@@ -493,6 +540,9 @@ export class Ui {
     <div class="touch-stick"><i></i></div>
     <button class="touch-btn touch-dash" data-touch="dash"><span data-i18n="touch.dash"></span></button>
     <button class="touch-btn touch-jump" data-touch="jump"><span data-i18n="touch.jump"></span></button>
+    <button class="touch-btn touch-interact" data-touch="interact"><span data-i18n="touch.interact"></span></button>
+    <button class="touch-btn touch-fire" data-touch="fire">ATIRAR</button>
+    <div class="aim-reticle" aria-hidden="true">+</div>
   </div>
 </section>
 

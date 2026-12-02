@@ -5,7 +5,7 @@
  * The starter ships no audio files: SFX are synthesized and the music is a generative ambient
  * pad. To use recorded assets, `load(url)` an AudioBuffer and `playBuffer()` it on either bus.
  */
-export type Sfx = 'pickup' | 'jump' | 'land' | 'hurt' | 'ui' | 'win' | 'lose' | 'dash'
+export type Sfx = 'pickup' | 'jump' | 'land' | 'hurt' | 'ui' | 'win' | 'lose' | 'dash' | 'fire'
 
 export class Audio {
   readonly ctx: AudioContext
@@ -15,6 +15,7 @@ export class Audio {
   private musicTimer = 0
   private musicOn = false
   private buffers = new Map<string, AudioBuffer>()
+  private musicSource?: AudioBufferSourceNode
 
   constructor() {
     this.ctx = new AudioContext()
@@ -46,6 +47,10 @@ export class Audio {
     return buffer
   }
 
+  setBuffer(name: string, buffer: AudioBuffer): void {
+    this.buffers.set(name, buffer)
+  }
+
   playBuffer(buffer: AudioBuffer, bus: 'music' | 'sfx' = 'sfx', loop = false): AudioBufferSourceNode {
     const src = this.ctx.createBufferSource()
     src.buffer = buffer
@@ -57,6 +62,10 @@ export class Audio {
 
   play(name: Sfx): void {
     if (this.ctx.state !== 'running') return
+    if (name === 'fire' && this.buffers.has('fire')) {
+      this.playBuffer(this.buffers.get('fire')!, 'sfx')
+      return
+    }
     const t = this.ctx.currentTime
     const tone = (freq: number, end: number, dur: number, type: OscillatorType, vol: number, delay = 0) => {
       const o = this.ctx.createOscillator()
@@ -78,6 +87,7 @@ export class Audio {
       case 'hurt': tone(220, 90, 0.28, 'sawtooth', 0.22); break
       case 'ui': tone(660, 700, 0.06, 'triangle', 0.18); break
       case 'dash': tone(500, 180, 0.18, 'sawtooth', 0.1); break
+      case 'fire': tone(135, 48, 0.11, 'sawtooth', 0.3); tone(720, 130, 0.045, 'square', 0.12, 0.008); break
       case 'win': [523, 659, 784, 1047].forEach((f, i) => tone(f, f * 1.01, 0.3, 'triangle', 0.25, i * 0.11)); break
       case 'lose': [392, 330, 262].forEach((f, i) => tone(f, f * 0.98, 0.38, 'sine', 0.25, i * 0.16)); break
     }
@@ -87,6 +97,11 @@ export class Audio {
   startMusic(): void {
     if (this.musicOn) return
     this.musicOn = true
+    const track = this.buffers.get('mission-music')
+    if (track) {
+      this.musicSource = this.playBuffer(track, 'music', true)
+      return
+    }
     const chords = [[220, 277.2, 329.6], [196, 246.9, 293.7], [174.6, 220, 261.6], [196, 261.6, 329.6]]
     let bar = 0
     const schedule = () => {
@@ -117,5 +132,7 @@ export class Audio {
   stopMusic(): void {
     this.musicOn = false
     clearTimeout(this.musicTimer)
+    this.musicSource?.stop()
+    this.musicSource = undefined
   }
 }

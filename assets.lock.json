@@ -1,6 +1,76 @@
 {
   "version": 2,
-  "groups": {},
+  "groups": {
+    "audio": {
+      "name": "Audio",
+      "order": 10
+    },
+    "models": {
+      "name": "Models",
+      "order": 20
+    },
+    "scratch": {
+      "name": "Scratch",
+      "order": 30
+    }
+  },
   "bundles": {},
-  "assets": {}
+  "assets": {
+    "assets/audio/disparo-rifle.mp3": {
+      "path": "/manus-storage/public/game/sha256/b5dd657555d052ebad42a65f8377af5d66fd121aee12beddfe862924fd33a8d4.mp3",
+      "sha256": "sha256:b5dd657555d052ebad42a65f8377af5d66fd121aee12beddfe862924fd33a8d4",
+      "size": 18433,
+      "assetType": "audio",
+      "groupId": "audio"
+    },
+    "assets/audio/missao-base.mp3": {
+      "path": "/manus-storage/public/game/sha256/2e0aa9a024521f843c93ebef50b086f512452d9a84d758cab4ce7df23238a1d8.mp3",
+      "sha256": "sha256:2e0aa9a024521f843c93ebef50b086f512452d9a84d758cab4ce7df23238a1d8",
+      "size": 3976918,
+      "assetType": "audio",
+      "groupId": "audio"
+    },
+    "assets/models/p47-feb.glb": {
+      "path": "/manus-storage/public/game/sha256/5d0aa839dbff753763c1ef2ae74e72e7fd4a0b0947672662e4e515d3dd7af09e.glb",
+      "sha256": "sha256:5d0aa839dbff753763c1ef2ae74e72e7fd4a0b0947672662e4e515d3dd7af09e",
+      "size": 4043572,
+      "assetType": "model",
+      "groupId": "models"
+    },
+    "assets/models/soldado-feb-anim.glb": {
+      "path": "/manus-storage/public/game/sha256/e66d57c8870f85f19f06665bb49eb4eb17a7fdc61e280bef5f70e1f04ede0537.glb",
+      "sha256": "sha256:e66d57c8870f85f19f06665bb49eb4eb17a7fdc61e280bef5f70e1f04ede0537",
+      "size": 3026172,
+      "assetType": "model",
+      "groupId": "models"
+    },
+    "assets/models/soldado-feb-rig.glb": {
+      "path": "/manus-storage/public/game/sha256/a78b9fc85c7150b9836f802bb796366fdbee18f83d5f37e28b13661f96f1e3ed.glb",
+      "sha256": "sha256:a78b9fc85c7150b9836f802bb796366fdbee18f83d5f37e28b13661f96f1e3ed",
+      "size": 2770768,
+      "assetType": "model",
+      "groupId": "models"
+    },
+    "assets/models/soldado-feb.glb": {
+      "path": "/manus-storage/public/game/sha256/e57415126f1b664c76f260f3d7c2fcc766db47b9dfc83cfac389cee014d15b5d.glb",
+      "sha256": "sha256:e57415126f1b664c76f260f3d7c2fcc766db47b9dfc83cfac389cee014d15b5d",
+      "size": 2716732,
+      "assetType": "model",
+      "groupId": "models"
+    },
+    "assets/scratch/feb-soldier-reference.png": {
+      "path": "/manus-storage/public/game/sha256/82ce07c36c90436980a3e4ee9fbe33380078f5892d7f1d8090424f517ee75843.png",
+      "sha256": "sha256:82ce07c36c90436980a3e4ee9fbe33380078f5892d7f1d8090424f517ee75843",
+      "size": 3583195,
+      "assetType": "image",
+      "groupId": "scratch"
+    },
+    "assets/scratch/p47-reference.png": {
+      "path": "/manus-storage/public/game/sha256/8198aa672fc989e5b37c6d30bde34e7e11d4574bc82ff51eafeedc6391ee9b82.png",
+      "sha256": "sha256:8198aa672fc989e5b37c6d30bde34e7e11d4574bc82ff51eafeedc6391ee9b82",
+      "size": 4044779,
+      "assetType": "image",
+      "groupId": "scratch"
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type { Audio } from '../engine/audio'
 import type { Input } from '../engine/input'
 import { Physics, RAPIER } from '../engine/physics'
@@ -15,7 +16,7 @@ import { collect, createRun, damage, tick, type RunState } from './rules'
 import { World } from './world'
 
 export type Mode = 'attract' | 'playing' | 'paused' | 'ended'
-export type Hint = 'move' | 'look' | 'jump' | 'dash' | 'cores'
+export type Hint = 'move' | 'look' | 'jump' | 'dash' | 'cores' | 'pilot'
 export type Compass = { angle: number; distance: number; rise: number }
 
 export type GameHooks = {
@@ -49,16 +50,23 @@ export class Game {
   private tutorialLook = 0
   private tutorialStart = new THREE.Vector3()
   private readonly down = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 })
+  private shots = 0
+  private hits = 0
+  private lastShot = 0
+  private piloting = false
+  private pilotSpeed = 0
 
   constructor(
     private readonly renderer: Renderer,
     private readonly input: Input,
     private readonly audio: Audio,
     private readonly hooks: GameHooks,
+    febModel?: GLTF,
+    p47Model?: GLTF,
   ) {
     this.physics = new Physics(CONFIG.player.gravity)
-    this.world = new World(this.physics, renderer.shadowMapSize)
-    this.player = new Player(this.physics, this.world.spawn, this.world.movers)
+    this.world = new World(this.physics, renderer.shadowMapSize, p47Model)
+    this.player = new Player(this.physics, this.world.spawn, this.world.movers, febModel)
     this.cam = new FollowCamera(this.physics, this.player.collider)
     this.cores = new Collectibles(this.world.coreSpots)
     this.drones = new Drones(this.physics, this.world.droneRoutes)
@@ -77,6 +85,9 @@ export class Game {
     this.cores.reset()
     this.fx.clear()
     this.player.teleport(this.world.spawn)
+    this.player.root.visible = true
+    this.piloting = false
+    this.pilotSpeed = 0
     this.player.facing = 0
     this.cam.pitch = 0.42
     this.cam.reset(this.world.spawn, 0)
@@ -103,6 +114,8 @@ export class Game {
 
   toTitle(): void {
     this.mode = 'attract'
+    this.piloting = false
+    this.player.root.visible = true
     this.hooks.hint(null)
   }
 
@@ -125,13 +138,40 @@ export class Game {
     // Presses are always consumed so a jump pressed in a menu never fires on resume.
     const jumpPressed = this.input.consume('jump')
     const dashPressed = this.input.consume('dash')
+    const firePressed = this.input.consume('fire')
+    const interactPressed = this.input.consume('interact')
     const playing = this.mode === 'playing'
     const rage = playing && this.run.timeLeft <= CONFIG.drones.rageAt
 
     this.world.stepMovers(this.simTime)
     const events: PlayerEvent[] = []
     if (playing) {
-      this.player.step(
+      if (interactPressed) {
+        if (!this.piloting && this.player.position.distanceTo(this.world.aircraft.position) < 5) {
+          this.piloting = true
+          this.pilotSpeed = 0
+          this.player.root.visible = false
+          this.hooks.hint('pilot')
+        } else if (this.piloting && this.world.aircraft.position.y < 2.6 && this.pilotSpeed < 1.5) {
+          const exit = this.world.aircraft.position.clone().add(new THREE.Vector3(0, 1, 2))
+          this.piloting = false
+          this.player.root.visible = true
+          this.player.teleport(exit)
+          this.hooks.hint(null)
+        }
+      }
+      if (firePressed && this.simTime - this.lastShot > 0.18) {
+        this.lastShot = this.simTime
+        this.shots += 1
+        this.audio.play('fire')
+        const direction = new THREE.Vector3(-Math.sin(this.cam.yaw) * Math.cos(this.cam.pitch), Math.sin(this.cam.pitch), -Math.cos(this.cam.yaw) * Math.cos(this.cam.pitch)).normalize()
+        if (this.drones.shoot(this.player.position.clone().add(new THREE.Vector3(0, 0.45, 0)), direction)) {
+          this.hits += 1
+          this.hooks.popup('ALVO ATINGIDO', { x: window.innerWidth / 2, y: window.innerHeight / 2 - 44 }, 'score')
+        }
+      }
+      if (this.piloting) this.stepFlight(dt)
+      else this.player.step(
         dt,
         {
           moveX: this.input.move.x,
@@ -199,7 +239,8 @@ export class Game {
   render(alpha: number, frameSeconds: number): void {
     this.time += frameSeconds
     this.physics.sync(alpha)
-    const target = this.player.root.position
+    const target = this.piloting ? this.world.aircraft.position : this.player.root.position
+    if (this.mode === 'playing' && this.input.method === 'keyboard' && document.pointerLockElement !== this.renderer.canvas && this.input.pressed('fire')) this.input.consume('fire')
     if (this.mode === 'attract') {
       // Slow establishing orbit around the archipelago; the title menu sits on the left third.
       const t = this.time * 0.045 + 0.9
@@ -219,7 +260,7 @@ export class Game {
     this.cores.animate(frameSeconds)
     this.drones.animate(frameSeconds, this.mode === 'playing' && this.run.timeLeft <= CONFIG.drones.rageAt)
     this.fx.update(frameSeconds)
-    this.world.update(frameSeconds, target)
+      this.world.update(frameSeconds, target)
     this.renderer.render(this.world.scene, this.cam.camera)
   }
 
@@ -265,6 +306,18 @@ export class Game {
     this.fx.burst(pos, '#ff4d6d', 30, 8)
     this.hooks.hurt()
     this.hooks.popup(`-1`, this.project(pos.clone().setY(pos.y + 1)), 'hurt')
+  }
+
+  /** WASD controls throttle and turn; Space climbs, F descends, and E exits near the ground. */
+  private stepFlight(dt: number): void {
+    const plane = this.world.aircraft
+    const throttle = this.input.move.y
+    this.pilotSpeed = THREE.MathUtils.clamp(this.pilotSpeed + (throttle > 0.05 ? 4.5 : -3.5) * dt, 0, 24)
+    plane.rotation.y += -this.input.move.x * 0.75 * dt
+    if (this.input.held('jump') && this.pilotSpeed > 3) plane.position.y += 2.6 * dt
+    if (this.input.held('dash')) plane.position.y -= 2.6 * dt
+    plane.position.y = THREE.MathUtils.clamp(plane.position.y, 0.25, 18)
+    plane.position.add(new THREE.Vector3(-Math.sin(plane.rotation.y), 0, -Math.cos(plane.rotation.y)).multiplyScalar(this.pilotSpeed * dt))
   }
 
   private updateTutorial(pos: THREE.Vector3): void {

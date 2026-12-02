@@ -1,4 +1,6 @@
 import * as THREE from 'three'
+import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.js'
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { RAPIER, type Physics } from '../engine/physics'
 import { CONFIG } from './config'
 import { tuning } from './tuning'
@@ -26,6 +28,10 @@ export class Player {
   private readonly model = new THREE.Group()
   private readonly eyes: THREE.Mesh
   private readonly shadow: THREE.Mesh
+  private mixer?: THREE.AnimationMixer
+  private idleAction?: THREE.AnimationAction
+  private walkAction?: THREE.AnimationAction
+  private animWalking = false
   private coyote = 0
   private jumpBuffer = 0
   private jumping = false
@@ -38,7 +44,7 @@ export class Player {
   readonly safe = new THREE.Vector3()
   private safeTimer = 0
 
-  constructor(private readonly physics: Physics, spawn: THREE.Vector3, private readonly movers: MovingPlatform[]) {
+  constructor(private readonly physics: Physics, spawn: THREE.Vector3, private readonly movers: MovingPlatform[], febModel?: GLTF) {
     const world = physics.world
     this.body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y, spawn.z))
     this.collider = world.createCollider(RAPIER.ColliderDesc.capsule(P.halfHeight, P.radius).setFriction(0), this.body)
@@ -51,7 +57,7 @@ export class Player {
     this.safe.copy(spawn)
 
     this.root.position.copy(spawn)
-    this.eyes = this.buildModel()
+    this.eyes = this.buildModel(febModel)
     this.model.rotation.order = 'YXZ'
     this.root.add(this.model)
     physics.bind(this.body, this.root)
@@ -212,6 +218,20 @@ export class Player {
     this.model.rotation.x = -Math.min(0.28, speed / 40) * (this.dashing ? 1.6 : 1)
     this.model.visible = !invulnerable || Math.floor(time * 16) % 2 === 0
     ;(this.eyes.material as THREE.MeshStandardMaterial).emissiveIntensity = this.dashing ? 4 : 2.2
+    if (this.mixer) {
+      const moving = this.grounded && speed > 0.7
+      if (moving !== this.animWalking) {
+        this.animWalking = moving
+        if (moving && this.walkAction) {
+          this.idleAction?.fadeOut(0.2)
+          this.walkAction.reset().fadeIn(0.2).play()
+        } else if (this.idleAction) {
+          this.walkAction?.fadeOut(0.2)
+          this.idleAction.reset().fadeIn(0.2).play()
+        }
+      }
+      this.mixer.update(frameSeconds)
+    }
 
     // Blob shadow: always-on depth cue for platforming, even with real shadows disabled.
     if (ground === null) {
@@ -227,7 +247,26 @@ export class Player {
     }
   }
 
-  private buildModel(): THREE.Mesh {
+  private buildModel(febModel?: GLTF): THREE.Mesh {
+    if (febModel) {
+      const soldier = cloneSkeleton(febModel.scene)
+      soldier.traverse(o => { if ((o as THREE.Mesh).isMesh) { (o as THREE.Mesh).castShadow = true; (o as THREE.Mesh).receiveShadow = true } })
+      const bounds = new THREE.Box3().setFromObject(soldier)
+      const size = bounds.getSize(new THREE.Vector3())
+      const scale = 1.8 / Math.max(0.01, size.y)
+      soldier.scale.setScalar(scale)
+      soldier.position.set(-(bounds.min.x + bounds.max.x) * 0.5 * scale, -bounds.min.y * scale, -(bounds.min.z + bounds.max.z) * 0.5 * scale)
+      this.model.add(soldier)
+      const patch = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshStandardMaterial({ color: '#f2c14e', emissive: '#533f12', emissiveIntensity: 0.3 }))
+      patch.position.set(0.18, 0.13, -0.2)
+      this.model.add(patch)
+      this.mixer = new THREE.AnimationMixer(soldier)
+      const idle = febModel.animations.find(a => /idle/i.test(a.name))
+      const walk = febModel.animations.find(a => /walk/i.test(a.name))
+      if (idle) { this.idleAction = this.mixer.clipAction(idle); this.idleAction.play() }
+      if (walk) this.walkAction = this.mixer.clipAction(walk)
+      return patch
+    }
     const shell = new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.45, metalness: 0.05 })
     const accent = new THREE.MeshStandardMaterial({ color: '#ff7a45', roughness: 0.5 })
     const dark = new THREE.MeshStandardMaterial({ color: '#23213a', roughness: 0.3, metalness: 0.2 })

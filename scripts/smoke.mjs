@@ -10,7 +10,7 @@ const url = `http://127.0.0.1:${port}/`
 const out = process.env.SHOTS_DIR ?? 'shots'
 mkdirSync(out, { recursive: true })
 
-const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: false })
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--config', 'scripts/manus-game-assets/vite.config.mjs', '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { stdio: 'ignore', detached: false })
 let browser
 const guard = setTimeout(() => fail('timed out'), 120_000)
 
@@ -41,6 +41,8 @@ async function openGame(context, errors) {
   page.on('pageerror', e => errors.push(String(e)))
   page.on('response', r => r.status() >= 400 && errors.push(`HTTP ${r.status()} ${r.url()}`))
   await page.goto(url)
+  await page.waitForSelector('[data-screen="intro"].is-active', { timeout: 30_000 })
+  await page.locator('[data-action="skip-intro"]').evaluate(button => button.click())
   await page.waitForSelector('[data-screen="title"].is-active', { timeout: 30_000 })
   await page.evaluate(async () => {
     await document.fonts.ready
@@ -69,7 +71,7 @@ try {
   await waitForServer()
   // Prefer Playwright's bundled Chromium; fall back to an installed Google Chrome.
   const args = ['--ignore-gpu-blocklist']
-  browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, channel: 'chrome' }))
+  browser = await chromium.launch({ args }).catch(() => chromium.launch({ args, executablePath: '/usr/bin/chromium' }))
   const errors = []
 
   const en = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'en-US' })
@@ -92,6 +94,34 @@ try {
   if (!(after.run.timeLeft < before.run.timeLeft)) throw new Error('clock did not run')
   if (moved < 2) throw new Error(`player barely moved (${moved.toFixed(2)} m)`)
   console.log(`smoke: moved ${moved.toFixed(1)} m, clock ${after.run.timeLeft.toFixed(1)} s`)
+
+  const flight = await page.evaluate(() => {
+    const game = window.__game.game
+    const player = game['player']
+    const plane = game['world'].aircraft
+    if (!player['mixer']) throw new Error('FEB animated model was not loaded')
+    if (plane.children.length === 0) throw new Error('P-47 model was not loaded')
+    player.teleport(plane.position.clone())
+    game['input']['pressed_'].add('interact')
+    game.step(1 / 60)
+    if (!game['piloting']) throw new Error('E did not enter the P-47')
+    const start = plane.position.clone()
+    game['input'].move.y = 1
+    game['input']['held_'].add('jump')
+    game.step(0.5)
+    game.step(0.5)
+    const moved = plane.position.distanceTo(start)
+    const altitude = plane.position.y
+    game['input']['move'].y = 0
+    game['input']['held_'].delete('jump')
+    game['pilotSpeed'] = 0
+    plane.position.y = 0.25
+    game['input']['pressed_'].add('interact')
+    game.step(1 / 60)
+    return { moved, altitude, exited: !game['piloting'] }
+  })
+  if (flight.moved < 2 || flight.altitude <= 0.25 || !flight.exited) throw new Error(`P-47 flight check failed: ${JSON.stringify(flight)}`)
+  console.log(`smoke: P-47 flown ${flight.moved.toFixed(1)} m, climb ${flight.altitude.toFixed(1)} m, exited`)
 
   await page.keyboard.press('Escape')
   await page.waitForSelector('[data-screen="pause"].is-active')
