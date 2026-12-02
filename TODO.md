@@ -31,4 +31,4 @@
 - [x] `pnpm smoke` — inclui prova de voo do P-47; não substitui validação de qualidade histórica, audição ou teste completo dos modos pendentes.
 - [ ] Conferir visual e interações de menu/introdução/pausa/resultados em Preview.
 - [ ] Inspecionar erros de console, rede, carregamento de vídeo/ativos e responsividade mobile.
-- [ ] Conectar a um repositório GitHub novo pelo fluxo canônico WebDev e aceitar a confirmação específica antes de trocar o repositório canônico.
+- [x] Conectar a um repositório GitHub privado novo pelo fluxo canônico WebDev, com confirmação do proprietário e verificação do checkpoint na branch `main`.
